@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grovia — Smart Garden IoT System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --grovia-primary: #1B4332;
+      --grovia-primary-light: #2D6A4F;
+      --grovia-accent: #0096C7;
+      --grovia-text: #0F172A;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--grovia-text);
+      overflow-x: hidden;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 15%, rgba(167, 243, 208, 0.65) 0%, transparent 45%),
+        radial-gradient(circle at 88% 20%, rgba(186, 230, 253, 0.65) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(254, 243, 199, 0.60) 0%, transparent 50%),
+        linear-gradient(135deg, #E6F2EC 0%, #EFF7F4 50%, #E4F1F6 100%);
+      background-attachment: fixed;
+      position: relative;
+    }
+
+    /* Loading Screen Grovia */
+    #groviaPreloader {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(167, 243, 208, 0.78) 0%, transparent 48%),
+        radial-gradient(circle at 80% 25%, rgba(186, 230, 253, 0.72) 0%, transparent 48%),
+        linear-gradient(145deg, rgba(236, 250, 243, 0.94) 0%, rgba(228, 243, 238, 0.96) 100%);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+      transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1), visibility 550ms ease;
+    }
+
+    #groviaPreloader.preloader-hide {
+      opacity: 0;
+      transform: scale(1.04);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .preloader-card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.52) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        0 20px 50px rgba(27, 67, 50, 0.14),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+    }
+
+    @keyframes logoBreathing {
+      0%, 100% {
+        transform: translateY(0px) scale(1);
+      }
+      50% {
+        transform: translateY(-5px) scale(1.04);
+      }
+    }
+
+    .preloader-logo-anim {
+      animation: logoBreathing 2.2s ease-in-out infinite;
+    }
+
+    @keyframes loaderBarSlide {
+      0% {
+        transform: translateX(-100%);
+      }
+      50% {
+        transform: translateX(35%);
+      }
+      100% {
+        transform: translateX(220%);
+      }
+    }
+
+    .loader-bar-fill {
+      width: 45%;
+      animation: loaderBarSlide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    /* Transisi Keluar / Masuk Halaman & Dashboard */
+    .page-view {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .page-view.page-leaving {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.992);
+      pointer-events: none;
+    }
+
+    .page-view.page-entering {
+      opacity: 0;
+      transform: translateY(14px) scale(0.992);
+    }
+
+    /* Watermark Logo Grovia di Tengah Layar */
+    .grovia-watermark {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .grovia-watermark img {
+      width: min(74vw, 620px);
+      height: auto;
+      opacity: 0.16;
+      filter: saturate(1.1) drop-shadow(0 18px 40px rgba(27, 67, 50, 0.12));
+      animation: floatLogo 9s ease-in-out infinite;
+    }
+
+    @keyframes floatLogo {
+      0%, 100% {
+        transform: translateY(0px) scale(1);
+      }
+      50% {
+        transform: translateY(-10px) scale(1.015);
+      }
+    }
+
+    /* Floating Pill Navbar */
+    .floating-pill-bar {
+      background: linear-gradient(135deg, rgba(27, 67, 50, 0.86) 0%, rgba(45, 106, 79, 0.80) 100%);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 9999px;
+      box-shadow:
+        0 12px 32px rgba(27, 67, 50, 0.18),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+      transition: all 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pill-collapsible {
+      max-width: 960px;
+      opacity: 1;
+      transform: translateX(0);
+      overflow: hidden;
+      transition: max-width 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, transform 300ms ease, margin 300ms ease;
+    }
+
+    .floating-pill-bar.scrolled .pill-collapsible {
+      max-width: 0px;
+      opacity: 0;
+      transform: translateX(-10px);
+      margin-left: 0;
+      margin-right: 0;
+      pointer-events: none;
+    }
+
+    .floating-logo-btn {
+      transition: transform 240ms ease, box-shadow 240ms ease;
+    }
+
+    .floating-pill-bar.scrolled .floating-logo-btn {
+      transform: scale(1.05);
+      box-shadow: 0 8px 24px rgba(27, 67, 50, 0.25);
+    }
+
+    /* Liquid Glass Card */
+    .liquid-glass {
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.66) 0%,
+        rgba(255, 255, 255, 0.44) 100%
+      );
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      border: 1px solid rgba(255, 255, 255, 0.74);
+      border-radius: 22px;
+      box-shadow:
+        0 10px 32px rgba(27, 67, 50, 0.08),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.85),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.25);
+      transition: transform 220ms ease, box-shadow 220ms ease, background 220ms ease;
+    }
+
+    .liquid-glass:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.75) 0%,
+        rgba(255, 255, 255, 0.54) 100%
+      );
+      box-shadow:
+        0 16px 38px rgba(27, 67, 50, 0.12),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95);
+    }
+
+    .liquid-subpanel {
+      background: rgba(255, 255, 255, 0.48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+    }
+
+    .nav-pill {
+      transition: all 180ms ease;
+    }
+
+    .nav-pill-active {
+      background: rgba(255, 255, 255, 0.92);
+      color: #1B4332;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    }
+
+    .nav-pill-idle {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ECFDF5;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .nav-pill-idle:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .grovia-btn {
+      transition: transform 140ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .grovia-btn:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes softPulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.04);
+        opacity: 0.92;
+      }
+    }
+
+    .pump-active-pulse {
+      animation: softPulse 1.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Loading Screen Saat Pertama Kali Buka Link -->
+  <div id="groviaPreloader" aria-live="polite" aria-label="Memuat Grovia">
+    <div class="preloader-card rounded-3xl px-8 py-7 flex flex-col items-center text-center gap-4 max-w-xs w-full mx-4">
+      <div class="preloader-logo-anim w-24 h-24 rounded-2xl bg-white/95 p-2 border border-white shadow-md flex items-center justify-center overflow-hidden">
+        <img src="Gemini_Generated_Image_n48t6sn48t6sn48t.png" alt="Logo Grovia" class="w-full h-full object-contain rounded-xl" />
+      </div>
+      <div>
+        <h2 class="text-2xl font-extrabold tracking-tight text-[#1B4332]">Grovia</h2>
+        <p id="preloaderSubtext" class="text-xs font-semibold text-slate-600 mt-1" data-i18n="loadingText">
+          Menyiapkan sistem Smart Garden...
+        </p>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-emerald-950/10 overflow-hidden">
+        <div class="loader-bar-fill h-full rounded-full bg-gradient-to-r from-[#1B4332] via-[#2D6A4F] to-[#0096C7]"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Background Watermark Logo Grovia -->
+  <div class="grovia-watermark" aria-hidden="true">
+    <img src="Gemini_Generated_Image_n48t6sn48t6sn48t.png" alt="" />
+  </div>
+
+  <!-- Floating Pill Navbar (Menyusut ke Logo Grovia saat di-scroll) -->
+  <header id="floatingHeaderWrap" class="fixed top-4 left-0 right-0 z-30 px-4 flex justify-center pointer-events-none">
+    <div id="floatingPillBar" class="floating-pill-bar pointer-events-auto text-white px-2.5 py-2 flex items-center gap-2 max-w-full">
+      <button id="floatingLogoBtn" onclick="handleLogoClick()" class="floating-logo-btn w-11 h-11 rounded-full bg-white/95 p-1 border border-white/70 shadow-md flex items-center justify-center overflow-hidden shrink-0 cursor-pointer" title="Grovia — Home / Scroll Top">
+        <img src="Gemini_Generated_Image_n48t6sn48t6sn48t.png" alt="Logo Grovia" class="w-full h-full object-contain rounded-full" />
+      </button>
+
+      <div class="pill-collapsible flex items-center gap-2 sm:gap-3 pr-1.5 whitespace-nowrap">
+        <div class="hidden sm:block pl-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-extrabold tracking-tight">Grovia</span>
+            <span id="pillTagline" class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 text-emerald-50 border border-white/25">
+              Smart Garden IoT
+            </span>
+          </div>
+        </div>
+
+        <nav aria-label="Navigasi Utama" class="flex items-center gap-1 bg-black/15 p-1 rounded-full border border-white/20">
+          <button id="nav-home" onclick="switchPage('home')" class="nav-pill nav-pill-active px-3 py-1 rounded-full text-xs font-bold cursor-pointer" data-i18n="navHome">
+            Home
+          </button>
+          <button id="nav-dashboard" onclick="switchPage('dashboard')" class="nav-pill nav-pill-idle px-3 py-1 rounded-full text-xs font-bold cursor-pointer" data-i18n="navDashboard">
+            Dashboard
+          </button>
+          <button id="nav-about" onclick="switchPage('about')" class="nav-pill nav-pill-idle px-3 py-1 rounded-full text-xs font-bold cursor-pointer" data-i18n="navAbout">
+            About &amp; Prototype
+          </button>
+        </nav>
+
+        <button id="btnTranslate" onclick="toggleLanguage()" class="grovia-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white/90 text-[#1B4332] hover:bg-white shadow-sm cursor-pointer shrink-0" title="Terjemahkan Bahasa Indonesia / English">
+          EN
+        </button>
+
+        <div id="connectionBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-semibold">
+          <span id="connectionDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+          <span id="connectionText" data-i18n="connecting">Menghubungkan...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-8 space-y-7">
+
+    <!-- =====================================================================
+         HALAMAN 1: HOME
+    ====================================================================== -->
+    <section id="page-home" class="page-view space-y-7">
+      <div class="liquid-glass p-6 sm:p-8 lg:p-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 space-y-4">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#1B4332]/10 text-[#1B4332] border border-white/80" data-i18n="homeBadge">
+              Sistem Penyiraman Cerdas Pekarangan Rumah
+            </span>
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1B4332] leading-tight" data-i18n="homeTitle">
+              Grovia: Otomasi Penyiraman &amp; Pemantauan Tanaman Berbasis IoT
+            </h1>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed" data-i18n="homeDesc">
+              Grovia membantu menjaga kelembapan media tanam secara otomatis menggunakan mikrokontroler ESP32 dan Firebase Realtime Database. Saat kelembapan tanah turun di bawah 40%, pompa menyala otomatis untuk menyiram tanaman, lalu mati kembali saat kelembapan melampaui 60%—sementara kondisi tanah dan udara tetap bisa dipantau dari dashboard web.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button onclick="switchPage('dashboard')" class="grovia-btn px-5 py-3 rounded-xl text-sm font-bold text-white bg-[#1B4332] hover:bg-[#2D6A4F] shadow-md cursor-pointer" data-i18n="btnOpenDashboard">
+                Buka Live Dashboard
+              </button>
+              <button onclick="switchPage('about')" class="grovia-btn px-5 py-3 rounded-xl text-sm font-bold text-[#1B4332] bg-white/75 hover:bg-white border border-white/90 shadow-sm cursor-pointer" data-i18n="btnLearnPrototype">
+                Pelajari Mekanisme &amp; Komponen
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4">
+            <div class="liquid-subpanel rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between border-b border-white/70 pb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-600" data-i18n="summaryTitle">Ringkasan Sistem</span>
+                <span class="text-xs font-bold text-[#1B4332]">v1.0 IoT</span>
+              </div>
+              <div class="space-y-3 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600 font-medium" data-i18n="sumPumpOn">Pompa Aktif (Auto)</span>
+                  <span class="font-bold text-amber-700" data-i18n="sumPumpOnVal">&lt; 40% Kelembapan</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600 font-medium" data-i18n="sumPumpOff">Pompa Mati (Auto)</span>
+                  <span class="font-bold text-[#0077B6]" data-i18n="sumPumpOffVal">&gt; 60% Kelembapan</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600 font-medium" data-i18n="sumSensors">Parameter Dipantau</span>
+                  <span class="font-bold text-[#1B4332]" data-i18n="sumSensorsVal">4 Sensor Lingkungan</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600 font-medium" data-i18n="sumControl">Kontrol &amp; Ekspor</span>
+                  <span class="font-bold text-indigo-700" data-i18n="sumControlVal">Auto/Manual + CSV</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="liquid-glass p-6 space-y-2">
+          <h2 class="text-base font-bold text-[#1B4332]" data-i18n="feat1Title">1. Penyiraman Otomatis Presisi</h2>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed" data-i18n="feat1Desc">
+            Menggunakan batas &lt; 40% ON dan &gt; 60% OFF agar pompa tidak menyala-mati terlalu sering saat kelembapan berada di sekitar ambang batas.
+          </p>
+        </div>
+        <div class="liquid-glass p-6 space-y-2">
+          <h2 class="text-base font-bold text-[#1B4332]" data-i18n="feat2Title">2. Monitoring Real-Time &amp; Log CSV</h2>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed" data-i18n="feat2Desc">
+            Membaca Soil Moisture, suhu tanah DS18B20, serta suhu dan kelembapan udara DHT11 secara langsung dari Firebase dan menyimpan riwayat ke CSV.
+          </p>
+        </div>
+        <div class="liquid-glass p-6 space-y-2">
+          <h2 class="text-base font-bold text-[#1B4332]" data-i18n="feat3Title">3. Tampilan Lokal &amp; Web</h2>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed" data-i18n="feat3Desc">
+            Status sistem tampil langsung pada LCD 16x2 I2C di perangkat sekaligus dapat dipantau dan dikendalikan dari dashboard web Grovia.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         HALAMAN 2: DASHBOARD
+    ====================================================================== -->
+    <section id="page-dashboard" class="page-view space-y-7 hidden">
+
+      <div class="liquid-glass px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-[#1B4332]" data-i18n="dashSubtitle">Monitoring Soil Moisture, Suhu Tanah, Kondisi Udara &amp; Kontrol Pompa ESP32</span>
+        <span class="text-slate-600 font-semibold">
+          <span data-i18n="lastUpdateLabel">Pembaruan Terakhir</span>: <strong id="lastUpdate" class="text-slate-900">--:--:--</strong>
+        </span>
+      </div>
+
+      <!-- Sensor Cards Grid -->
+      <section id="cardsSection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+
+        <div class="liquid-glass p-5">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600" data-i18n="cardSoilLabel">Kelembapan Tanah</p>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="soilMoistureVal" class="text-3xl font-extrabold text-slate-900">--</span>
+                <span class="text-base font-bold text-[#0096C7]">%</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-[#0077B6] flex items-center justify-center border border-white/70 shadow-inner">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.25C12 3.25 6 10.1 6 14.5a6 6 0 0012 0c0-4.4-6-11.25-6-11.25z" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4">
+            <div class="w-full h-2.5 bg-white/60 rounded-full overflow-hidden border border-white/70">
+              <div id="soilProgressBar" class="h-full bg-gradient-to-r from-[#0096C7] to-[#38BDF8] rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs">
+              <span id="soilStatusText" class="font-semibold text-slate-600" data-i18n="waitingData">Menunggu data...</span>
+              <span id="soilRawText" class="text-slate-500 font-medium">ADC: --</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="liquid-glass p-5">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600" data-i18n="cardSoilTempLabel">Suhu Tanah (DS18B20)</p>
+              <div class="mt-2 flex items-baseline gap-1">
+                <span id="soilTempVal" class="text-3xl font-extrabold text-slate-900">--.-</span>
+                <span class="text-base font-bold text-amber-600">&deg;C</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center border border-white/70 shadow-inner">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V5a2 2 0 10-4 0v9.76a4 4 0 104 0z" />
+              </svg>
+            </div>
+          </div>
+          <p id="soilTempStatus" class="mt-5 text-xs font-semibold text-slate-600" data-i18n="cardSoilTempDesc">Kondisi suhu media tanam</p>
+        </div>
+
+        <div class="liquid-glass p-5">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600" data-i18n="cardAirTempLabel">Suhu Udara (DHT11)</p>
+              <div class="mt-2 flex items-baseline gap-1">
+                <span id="airTempVal" class="text-3xl font-extrabold text-slate-900">--.-</span>
+                <span class="text-base font-bold text-[#2D6A4F]">&deg;C</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-[#1B4332] flex items-center justify-center border border-white/70 shadow-inner">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m0-12.728l1.414 1.414m9.9 9.9l1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z" />
+              </svg>
+            </div>
+          </div>
+          <p id="airTempStatus" class="mt-5 text-xs font-semibold text-slate-600" data-i18n="cardAirTempDesc">Suhu lingkungan sekitar tanaman</p>
+        </div>
+
+        <div class="liquid-glass p-5">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600" data-i18n="cardAirHumLabel">Kelembapan Udara</p>
+              <div class="mt-2 flex items-baseline gap-1">
+                <span id="airHumVal" class="text-3xl font-extrabold text-slate-900">--</span>
+                <span class="text-base font-bold text-indigo-600">%</span>
+              </div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-700 flex items-center justify-center border border-white/70 shadow-inner">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+              </svg>
+            </div>
+          </div>
+          <p id="airHumStatus" class="mt-5 text-xs font-semibold text-slate-600" data-i18n="cardAirHumDesc">Kelembapan relatif udara (DHT11)</p>
+        </div>
+
+      </section>
+
+      <!-- Combined Chart + Pump Manual/Auto Control -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <div class="liquid-glass p-6 lg:col-span-2 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-[#1B4332]" data-i18n="combinedChartTitle">Grafik Bersama Sensor (DHT11, DS18B20 &amp; Soil Moisture)</h2>
+              <p class="text-xs text-slate-600" data-i18n="combinedChartDesc">Perbandingan real-time Soil Moisture, suhu tanah DS18B20, serta suhu &amp; kelembapan udara DHT11</p>
+            </div>
+            <span class="text-xs font-semibold text-[#1B4332] bg-white/60 px-3 py-1 rounded-full border border-white/80 self-start" data-i18n="combinedBadge">
+              Grafik Gabungan
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-[270px]">
+            <canvas id="combinedSensorChart"></canvas>
+          </div>
+        </div>
+
+        <div class="liquid-glass p-6 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-[#1B4332]" data-i18n="pumpPanelTitle">Kontrol Pompa Air</h2>
+              <span id="pumpBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-white/60 text-slate-700 border border-white/80 transition-colors duration-200">
+                POMPA OFF
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1" data-i18n="pumpPanelDesc">
+              Pilih mode otomatis berdasarkan Soil Moisture atau kendalikan pompa secara manual.
+            </p>
+
+            <div class="mt-5 p-4 rounded-2xl liquid-subpanel space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700" data-i18n="currentModeLabel">Mode Saat Ini</span>
+                <span id="modeLabel" class="font-bold text-[#1B4332]">OTOMATIS</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700" data-i18n="autoThresholdLabel">Ambang Otomatis</span>
+                <span class="font-bold text-slate-800">&lt; 40% ON &bull; &gt; 60% OFF</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-2">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="btnModeAuto" onclick="setMode('AUTO')"
+                class="grovia-btn py-2.5 px-3 rounded-xl font-bold text-xs text-white bg-[#1B4332] hover:bg-[#2D6A4F] shadow-sm cursor-pointer" data-i18n="btnModeAuto">
+                Mode Otomatis
+              </button>
+              <button id="btnModeManual" onclick="setMode('MANUAL')"
+                class="grovia-btn py-2.5 px-3 rounded-xl font-bold text-xs text-[#1B4332] bg-white/65 hover:bg-white/85 border border-white/80 cursor-pointer" data-i18n="btnModeManual">
+                Mode Manual
+              </button>
+            </div>
+
+            <button id="btnTogglePump" onclick="toggleManualPump()"
+              class="grovia-btn w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-[#0096C7] hover:bg-[#0077B6] shadow-sm cursor-pointer" data-i18n="btnPumpOn">
+              Nyalakan Pompa Manual
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Separated Charts Grid (2x2) -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-[#1B4332]" data-i18n="separatedTitle">Grafik Terpisah Per Parameter</h2>
+            <p class="text-xs text-slate-600" data-i18n="separatedDesc">Setiap sensor ditampilkan pada grafik terpisah agar pergerakannya mudah diamati</p>
+          </div>
+          <span class="text-xs font-semibold text-[#1B4332] bg-white/60 px-3 py-1 rounded-full border border-white/80" data-i18n="separatedBadge">
+            4 Grafik Terpisah
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="liquid-glass p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-[#1B4332]" data-i18n="chartSoilTitle">Kelembapan Tanah (%)</h3>
+              <span class="text-[11px] font-bold text-[#0077B6] bg-sky-500/15 px-2.5 py-0.5 rounded-full border border-white/70">Soil Moisture</span>
+            </div>
+            <div class="relative h-[220px]">
+              <canvas id="soilMoistureChart"></canvas>
+            </div>
+          </div>
+
+          <div class="liquid-glass p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-[#1B4332]" data-i18n="chartSoilTempTitle">Suhu Tanah (&deg;C)</h3>
+              <span class="text-[11px] font-bold text-amber-800 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-white/70">DS18B20</span>
+            </div>
+            <div class="relative h-[220px]">
+              <canvas id="soilTempChart"></canvas>
+            </div>
+          </div>
+
+          <div class="liquid-glass p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-[#1B4332]" data-i18n="chartAirTempTitle">Suhu Udara (&deg;C)</h3>
+              <span class="text-[11px] font-bold text-[#1B4332] bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-white/70">DHT11 Temp</span>
+            </div>
+            <div class="relative h-[220px]">
+              <canvas id="airTempChart"></canvas>
+            </div>
+          </div>
+
+          <div class="liquid-glass p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-[#1B4332]" data-i18n="chartAirHumTitle">Kelembapan Udara (%)</h3>
+              <span class="text-[11px] font-bold text-indigo-800 bg-indigo-500/15 px-2.5 py-0.5 rounded-full border border-white/70">DHT11 Humidity</span>
+            </div>
+            <div class="relative h-[220px]">
+              <canvas id="airHumChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live History Table -->
+      <section class="liquid-glass overflow-hidden">
+        <div class="px-6 py-4 border-b border-white/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-[#1B4332]" data-i18n="historyTitle">Riwayat Pembacaan Sensor</h2>
+              <span id="totalLoggedBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/65 text-[#1B4332] border border-white/80">
+                0 data terekam
+              </span>
+            </div>
+            <p class="text-xs text-slate-600" data-i18n="historyDesc">Menampilkan 10 data terbaru di tabel (seluruh data terekam siap di-export ke CSV)</p>
+          </div>
+          <div class="flex items-center gap-2.5 self-start sm:self-auto">
+            <button onclick="exportToCSV()" class="grovia-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#1B4332] hover:bg-[#2D6A4F] shadow-sm cursor-pointer" data-i18n="btnExportCsv">
+              Export CSV
+            </button>
+            <button onclick="clearHistoryTable()" class="grovia-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white/50 hover:text-rose-600 hover:bg-rose-50/80 border border-white/70 transition cursor-pointer" data-i18n="btnClearTable">
+              Bersihkan Tabel
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-white/45 text-[11px] font-bold uppercase tracking-wider text-slate-600 border-b border-white/60">
+                <th class="py-3 px-6" data-i18n="thTime">Waktu</th>
+                <th class="py-3 px-6" data-i18n="thSoil">Soil Moisture</th>
+                <th class="py-3 px-6" data-i18n="thSoilTemp">Suhu Tanah</th>
+                <th class="py-3 px-6" data-i18n="thAirTemp">Suhu Udara</th>
+                <th class="py-3 px-6" data-i18n="thAirHum">Kelembapan Udara</th>
+                <th class="py-3 px-6" data-i18n="thPump">Pompa</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-white/50 text-xs font-medium text-slate-800">
+              <tr>
+                <td colspan="6" class="py-6 px-6 text-center text-slate-500" data-i18n="waitingData">Menunggu data sensor masuk...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- =====================================================================
+         HALAMAN 3: ABOUT & PROTOTYPE
+    ====================================================================== -->
+    <section id="page-about" class="page-view space-y-7 hidden">
+
+      <div class="liquid-glass p-6 sm:p-8 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-[#1B4332]" data-i18n="aboutTitle">Tentang Sistem &amp; Mekanisme Prototipe Grovia</h2>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-white/70 text-[#1B4332] border border-white/80" data-i18n="aboutBadge">
+            Arsitektur IoT Smart Garden
+          </span>
+        </div>
+        <p class="text-sm text-slate-700 leading-relaxed" data-i18n="aboutDesc">
+          Prototipe Grovia dirancang untuk mengotomatisasi penyiraman tanaman pekarangan rumah sekaligus memantau kondisi lingkungan secara real-time. Sistem menggabungkan pembacaan sensor oleh mikrokontroler ESP32, sinkronisasi cloud melalui Firebase Realtime Database, tampilan status lokal pada LCD 16x2 I2C, serta antarmuka kendali berbasis web.
+        </p>
+      </div>
+
+      <div class="liquid-glass p-6 sm:p-8 space-y-5">
+        <div>
+          <h3 class="text-lg font-bold text-[#1B4332]" data-i18n="mechTitle">Mekanisme Kerja Prototipe</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5" data-i18n="mechDesc">
+            Alur kerja prototipe berlangsung berulang dari pembacaan sensor hingga penyiraman dan tampilan web:
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="liquid-subpanel rounded-2xl p-4 space-y-2">
+            <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#1B4332] text-white" data-i18n="step1Badge">Tahap 1</span>
+            <h4 class="text-sm font-bold text-[#1B4332]" data-i18n="step1Title">Akuisisi Sensor</h4>
+            <p class="text-xs text-slate-700 leading-relaxed" data-i18n="step1Desc">
+              ESP32 membaca persentase dan nilai ADC Soil Moisture, suhu media tanam dari DS18B20, serta suhu dan kelembapan udara dari DHT11.
+            </p>
+          </div>
+
+          <div class="liquid-subpanel rounded-2xl p-4 space-y-2">
+            <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#1B4332] text-white" data-i18n="step2Badge">Tahap 2</span>
+            <h4 class="text-sm font-bold text-[#1B4332]" data-i18n="step2Title">Logika Otomatis Pompa</h4>
+            <p class="text-xs text-slate-700 leading-relaxed" data-i18n="step2Desc">
+              Pada mode otomatis, jika Soil Moisture &lt; 40% maka relay menyalakan pompa; jika &gt; 60% maka pompa dimatikan. Mode manual juga dapat diatur dari web.
+            </p>
+          </div>
+
+          <div class="liquid-subpanel rounded-2xl p-4 space-y-2">
+            <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#1B4332] text-white" data-i18n="step3Badge">Tahap 3</span>
+            <h4 class="text-sm font-bold text-[#1B4332]" data-i18n="step3Title">Sinkronisasi Firebase</h4>
+            <p class="text-xs text-slate-700 leading-relaxed" data-i18n="step3Desc">
+              ESP32 mengirim data sensor dan status pompa ke Firebase RTDB melalui Wi-Fi, sedangkan perintah Mode/Pompa dari web diperbarui ke node kontrol Firebase.
+            </p>
+          </div>
+
+          <div class="liquid-subpanel rounded-2xl p-4 space-y-2">
+            <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#1B4332] text-white" data-i18n="step4Badge">Tahap 4</span>
+            <h4 class="text-sm font-bold text-[#1B4332]" data-i18n="step4Title">Tampilan LCD &amp; Web</h4>
+            <p class="text-xs text-slate-700 leading-relaxed" data-i18n="step4Desc">
+              Status tampil langsung pada LCD 16x2 I2C di boks prototipe dan divisualisasikan lewat kartu, grafik, tabel riwayat, serta ekspor CSV di web.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="liquid-glass p-6 sm:p-8 space-y-5">
+        <div>
+          <h3 class="text-lg font-bold text-[#1B4332]" data-i18n="compTitle">Komponen Utama yang Dipakai pada Prototipe</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5" data-i18n="compDesc">
+            Perangkat keras dan modul pendukung yang digunakan pada prototipe Grovia:
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="liquid-subpanel rounded-2xl p-4 flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-lg bg-[#1B4332] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900" data-i18n="comp1Title">ESP32 Microcontroller</h4>
+              <p class="text-xs text-slate-700 mt-0.5 leading-relaxed" data-i18n="comp1Desc">
+                Pengendali utama untuk membaca sensor, menjalankan logika pompa otomatis/manual, mengendalikan LCD I2C, dan mengirim data via Wi-Fi.
+              </p>
+            </div>
+          </div>
+
+          <div class="liquid-subpanel rounded-2xl p-4 flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-lg bg-[#1B4332] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900" data-i18n="comp2Title">Soil Moisture Sensor</h4>
+              <p class="text-xs text-slate-700 mt-0.5 leading-relaxed" data-i18n="comp2Desc">
+                Mendeteksi tingkat kelembapan media tanam sebagai acuan penyiraman otomatis (&lt; 40% ON dan &gt; 60% OFF).
+              </p>
+            </div>
+          </div>
+
+          <div class="liquid-subpanel rounded-2xl p-4 flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-lg bg-[#1B4332] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900" data-i18n="comp3Title">Sensor Suhu Tanah DS18B20</h4>
+              <p class="text-xs text-slate-700 mt-0.5 leading-relaxed" data-i18n="comp3Desc">
+                Mengukur suhu tanah atau media tanam untuk memantau kondisi termal di sekitar akar tanaman.
+              </p>
+            </div>
+          </div>
+
+          <div class="liquid-subpanel rounded-2xl p-4 flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-lg bg-[#1B4332] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900" data-i18n="comp4Title">Sensor Suhu &amp; Kelembapan Udara DHT11</h4>
+              <p class="text-xs text-slate-700 mt-0.5 leading-relaxed" data-i18n="comp4Desc">
+                Mengukur suhu dan kelembapan udara lingkungan sekitar tanaman untuk melengkapi data pemantauan.
+              </p>
+            </div>
+          </div>
+
+          <div class="liquid-subpanel rounded-2xl p-4 flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-lg bg-[#1B4332] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">5</span>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900" data-i18n="comp5Title">Modul Relay &amp; Pompa Air Mini 5V DC</h4>
+              <p class="text-xs text-slate-700 mt-0.5 leading-relaxed" data-i18n="comp5Desc">
+                Modul relay berfungsi sebagai sakelar kendali dari ESP32 untuk mengaktifkan dan mematikan pompa air mini penyiram tanaman.
+              </p>
+            </div>
+          </div>
+
+          <div class="liquid-subpanel rounded-2xl p-4 flex items-start gap-3.5">
+            <span class="w-7 h-7 rounded-lg bg-[#1B4332] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">6</span>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900" data-i18n="comp6Title">LCD 16x2 I2C, Catu Daya, Kabel &amp; Housing</h4>
+              <p class="text-xs text-slate-700 mt-0.5 leading-relaxed" data-i18n="comp6Desc">
+                LCD 16x2 I2C menampilkan pembacaan langsung di lapangan, ditopang catu daya, kabel/breadboard, serta housing 3D-printed dan akrilik.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 border-t border-white/60 bg-white/45 backdrop-blur-md py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-2">
+      <p><span class="font-bold text-[#1B4332]">Grovia</span> &mdash; Smart Garden IoT Monitoring &amp; Control System</p>
+      <p>ESP32 &bull; Soil Moisture &bull; DS18B20 &bull; DHT11 &bull; LCD 16x2 I2C &bull; Relay &amp; Pompa 5V</p>
+    </div>
+  </footer>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    // =========================================================================
+    // 0A. LOADING SCREEN AWAL, FLOATING PILL & TRANSISI HALAMAN SMOOTH
+    // =========================================================================
+    const groviaPreloader = document.getElementById('groviaPreloader');
+
+    function hidePreloader() {
+      if (!groviaPreloader || groviaPreloader.classList.contains('preloader-hide')) return;
+      groviaPreloader.classList.add('preloader-hide');
+    }
+
+    window.addEventListener('load', () => {
+      setTimeout(hidePreloader, 750);
+    });
+    setTimeout(hidePreloader, 2400);
+
+    const floatingPillBar = document.getElementById('floatingPillBar');
+    let isPillScrolled = false;
+
+    window.addEventListener('scroll', () => {
+      const shouldCollapse = window.scrollY > 48;
+      if (shouldCollapse !== isPillScrolled) {
+        isPillScrolled = shouldCollapse;
+        floatingPillBar.classList.toggle('scrolled', isPillScrolled);
+      }
+    }, { passive: true });
+
+    function handleLogoClick() {
+      if (isPillScrolled) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        switchPage('home');
+      }
+    }
+
+    let currentPage = 'home';
+    let isSwitchingPage = false;
+
+    function switchPage(pageName) {
+      if (pageName === currentPage || isSwitchingPage) return;
+
+      const currentSection = document.getElementById(`page-${currentPage}`);
+      const nextSection = document.getElementById(`page-${pageName}`);
+      if (!currentSection || !nextSection) return;
+
+      isSwitchingPage = true;
+      currentPage = pageName;
+
+      ['home', 'dashboard', 'about'].forEach((p) => {
+        const navEl = document.getElementById(`nav-${p}`);
+        if (navEl) {
+          navEl.classList.toggle('nav-pill-active', p === pageName);
+          navEl.classList.toggle('nav-pill-idle', p !== pageName);
+        }
+      });
+
+      currentSection.classList.add('page-leaving');
+
+      setTimeout(() => {
+        currentSection.classList.add('hidden');
+        currentSection.classList.remove('page-leaving');
+
+        nextSection.classList.add('page-entering');
+        nextSection.classList.remove('hidden');
+
+        void nextSection.offsetWidth;
+
+        requestAnimationFrame(() => {
+          nextSection.classList.remove('page-entering');
+        });
+
+        if (pageName === 'dashboard') {
+          setTimeout(() => {
+            [combinedSensorChart, soilMoistureChart, soilTempChart, airTempChart, airHumChart].forEach((c) => {
+              if (c) c.resize();
+            });
+          }, 80);
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        isSwitchingPage = false;
+      }, 220);
+    }
+
+    // =========================================================================
+    // 0B. TRANSLATE (BAHASA INDONESIA <-> ENGLISH)
+    // =========================================================================
+    let currentLang = 'id';
+
+    const translations = {
+      id: {
+        loadingText: 'Menyiapkan sistem Smart Garden...',
+        navHome: 'Home',
+        navDashboard: 'Dashboard',
+        navAbout: 'About & Prototype',
+        connecting: 'Menghubungkan...',
+        connected: 'Grovia Cloud Online',
+        disconnected: 'Menghubungkan...',
+        homeBadge: 'Sistem Penyiraman Cerdas Pekarangan Rumah',
+        homeTitle: 'Grovia: Otomasi Penyiraman & Pemantauan Tanaman Berbasis IoT',
+        homeDesc: 'Grovia membantu menjaga kelembapan media tanam secara otomatis menggunakan mikrokontroler ESP32 dan Firebase Realtime Database. Saat kelembapan tanah turun di bawah 40%, pompa menyala otomatis untuk menyiram tanaman, lalu mati kembali saat kelembapan melampaui 60%—sementara kondisi tanah dan udara tetap bisa dipantau dari dashboard web.',
+        btnOpenDashboard: 'Buka Live Dashboard',
+        btnLearnPrototype: 'Pelajari Mekanisme & Komponen',
+        summaryTitle: 'Ringkasan Sistem',
+        sumPumpOn: 'Pompa Aktif (Auto)',
+        sumPumpOnVal: '< 40% Kelembapan',
+        sumPumpOff: 'Pompa Mati (Auto)',
+        sumPumpOffVal: '> 60% Kelembapan',
+        sumSensors: 'Parameter Dipantau',
+        sumSensorsVal: '4 Sensor Lingkungan',
+        sumControl: 'Kontrol & Ekspor',
+        sumControlVal: 'Auto/Manual + CSV',
+        feat1Title: '1. Penyiraman Otomatis Presisi',
+        feat1Desc: 'Menggunakan batas < 40% ON dan > 60% OFF agar pompa tidak menyala-mati terlalu sering saat kelembapan berada di sekitar ambang batas.',
+        feat2Title: '2. Monitoring Real-Time & Log CSV',
+        feat2Desc: 'Membaca Soil Moisture, suhu tanah DS18B20, serta suhu dan kelembapan udara DHT11 secara langsung dari Firebase dan menyimpan riwayat ke CSV.',
+        feat3Title: '3. Tampilan Lokal & Web',
+        feat3Desc: 'Status sistem tampil langsung pada LCD 16x2 I2C di perangkat sekaligus dapat dipantau dan dikendalikan dari dashboard web Grovia.',
+        dashSubtitle: 'Monitoring Soil Moisture, Suhu Tanah, Kondisi Udara & Kontrol Pompa ESP32',
+        lastUpdateLabel: 'Pembaruan Terakhir',
+        cardSoilLabel: 'Kelembapan Tanah',
+        waitingData: 'Menunggu data...',
+        cardSoilTempLabel: 'Suhu Tanah (DS18B20)',
+        cardSoilTempDesc: 'Kondisi suhu media tanam',
+        cardAirTempLabel: 'Suhu Udara (DHT11)',
+        cardAirTempDesc: 'Suhu lingkungan sekitar tanaman',
+        cardAirHumLabel: 'Kelembapan Udara',
+        cardAirHumDesc: 'Kelembapan relatif udara (DHT11)',
+        combinedChartTitle: 'Grafik Bersama Sensor (DHT11, DS18B20 & Soil Moisture)',
+        combinedChartDesc: 'Perbandingan real-time Soil Moisture, suhu tanah DS18B20, serta suhu & kelembapan udara DHT11',
+        combinedBadge: 'Grafik Gabungan',
+        pumpPanelTitle: 'Kontrol Pompa Air',
+        pumpPanelDesc: 'Pilih mode otomatis berdasarkan Soil Moisture atau kendalikan pompa secara manual.',
+        currentModeLabel: 'Mode Saat Ini',
+        autoThresholdLabel: 'Ambang Otomatis',
+        btnModeAuto: 'Mode Otomatis',
+        btnModeManual: 'Mode Manual',
+        btnPumpOn: 'Nyalakan Pompa Manual',
+        btnPumpOff: 'Matikan Pompa Manual',
+        pumpOnBadge: 'POMPA ON',
+        pumpOffBadge: 'POMPA OFF',
+        modeAutoText: 'OTOMATIS',
+        modeManualText: 'MANUAL',
+        soilDryText: 'Tanah Kering (Pompa ON)',
+        soilWetText: 'Cukup Lembap (Pompa OFF)',
+        soilIdealText: 'Kelembapan Ideal',
+        separatedTitle: 'Grafik Terpisah Per Parameter',
+        separatedDesc: 'Setiap sensor ditampilkan pada grafik terpisah agar pergerakannya mudah diamati',
+        separatedBadge: '4 Grafik Terpisah',
+        chartSoilTitle: 'Kelembapan Tanah (%)',
+        chartSoilTempTitle: 'Suhu Tanah (°C)',
+        chartAirTempTitle: 'Suhu Udara (°C)',
+        chartAirHumTitle: 'Kelembapan Udara (%)',
+        historyTitle: 'Riwayat Pembacaan Sensor',
+        historyDesc: 'Menampilkan 10 data terbaru di tabel (seluruh data terekam siap di-export ke CSV)',
+        btnExportCsv: 'Export CSV',
+        btnClearTable: 'Bersihkan Tabel',
+        thTime: 'Waktu',
+        thSoil: 'Soil Moisture',
+        thSoilTemp: 'Suhu Tanah',
+        thAirTemp: 'Suhu Udara',
+        thAirHum: 'Kelembapan Udara',
+        thPump: 'Pompa',
+        aboutTitle: 'Tentang Sistem & Mekanisme Prototipe Grovia',
+        aboutBadge: 'Arsitektur IoT Smart Garden',
+        aboutDesc: 'Prototipe Grovia dirancang untuk mengotomatisasi penyiraman tanaman pekarangan rumah sekaligus memantau kondisi lingkungan secara real-time. Sistem menggabungkan pembacaan sensor oleh mikrokontroler ESP32, sinkronisasi cloud melalui Firebase Realtime Database, tampilan status lokal pada LCD 16x2 I2C, serta antarmuka kendali berbasis web.',
+        mechTitle: 'Mekanisme Kerja Prototipe',
+        mechDesc: 'Alur kerja prototipe berlangsung berulang dari pembacaan sensor hingga penyiraman dan tampilan web:',
+        step1Badge: 'Tahap 1',
+        step1Title: 'Akuisisi Sensor',
+        step1Desc: 'ESP32 membaca persentase dan nilai ADC Soil Moisture, suhu media tanam dari DS18B20, serta suhu dan kelembapan udara dari DHT11.',
+        step2Badge: 'Tahap 2',
+        step2Title: 'Logika Otomatis Pompa',
+        step2Desc: 'Pada mode otomatis, jika Soil Moisture < 40% maka relay menyalakan pompa; jika > 60% maka pompa dimatikan. Mode manual juga dapat diatur dari web.',
+        step3Badge: 'Tahap 3',
+        step3Title: 'Sinkronisasi Firebase',
+        step3Desc: 'ESP32 mengirim data sensor dan status pompa ke Firebase RTDB melalui Wi-Fi, sedangkan perintah Mode/Pompa dari web diperbarui ke node kontrol Firebase.',
+        step4Badge: 'Tahap 4',
+        step4Title: 'Tampilan LCD & Web',
+        step4Desc: 'Status tampil langsung pada LCD 16x2 I2C di boks prototipe dan divisualisasikan lewat kartu, grafik, tabel riwayat, serta ekspor CSV di web.',
+        compTitle: 'Komponen Utama yang Dipakai pada Prototipe',
+        compDesc: 'Perangkat keras dan modul pendukung yang digunakan pada prototipe Grovia:',
+        comp1Title: 'ESP32 Microcontroller',
+        comp1Desc: 'Pengendali utama untuk membaca sensor, menjalankan logika pompa otomatis/manual, mengendalikan LCD I2C, dan mengirim data via Wi-Fi.',
+        comp2Title: 'Soil Moisture Sensor',
+        comp2Desc: 'Mendeteksi tingkat kelembapan media tanam sebagai acuan penyiraman otomatis (< 40% ON dan > 60% OFF).',
+        comp3Title: 'Sensor Suhu Tanah DS18B20',
+        comp3Desc: 'Mengukur suhu tanah atau media tanam untuk memantau kondisi termal di sekitar akar tanaman.',
+        comp4Title: 'Sensor Suhu & Kelembapan Udara DHT11',
+        comp4Desc: 'Mengukur suhu dan kelembapan udara lingkungan sekitar tanaman untuk melengkapi data pemantauan.',
+        comp5Title: 'Modul Relay & Pompa Air Mini 5V DC',
+        comp5Desc: 'Modul relay berfungsi sebagai sakelar kendali dari ESP32 untuk mengaktifkan dan mematikan pompa air mini penyiram tanaman.',
+        comp6Title: 'LCD 16x2 I2C, Catu Daya, Kabel & Housing',
+        comp6Desc: 'LCD 16x2 I2C menampilkan pembacaan langsung di lapangan, ditopang catu daya, kabel/breadboard, serta housing 3D-printed dan akrilik.'
+      },
+      en: {
+        loadingText: 'Preparing Smart Garden system...',
+        navHome: 'Home',
+        navDashboard: 'Dashboard',
+        navAbout: 'About & Prototype',
+        connecting: 'Connecting...',
+        connected: 'Grovia Cloud Online',
+        disconnected: 'Connecting...',
+        homeBadge: 'Smart Yard Automated Watering System',
+        homeTitle: 'Grovia: IoT-Based Automated Watering & Plant Monitoring',
+        homeDesc: 'Grovia helps maintain soil moisture automatically using an ESP32 microcontroller and Firebase Realtime Database. When soil moisture drops below 40%, the pump turns on automatically to water plants, then turns off above 60%—while soil and air conditions remain monitorable on the web dashboard.',
+        btnOpenDashboard: 'Open Live Dashboard',
+        btnLearnPrototype: 'Explore Mechanism & Parts',
+        summaryTitle: 'System Summary',
+        sumPumpOn: 'Pump ON (Auto)',
+        sumPumpOnVal: '< 40% Moisture',
+        sumPumpOff: 'Pump OFF (Auto)',
+        sumPumpOffVal: '> 60% Moisture',
+        sumSensors: 'Monitored Metrics',
+        sumSensorsVal: '4 Environment Sensors',
+        sumControl: 'Control & Export',
+        sumControlVal: 'Auto/Manual + CSV',
+        feat1Title: '1. Threshold-Based Auto Watering',
+        feat1Desc: 'Uses < 40% ON and > 60% OFF thresholds so the pump avoids rapid switching around a single setpoint.',
+        feat2Title: '2. Real-Time Monitoring & CSV Log',
+        feat2Desc: 'Reads Soil Moisture, DS18B20 soil temperature, and DHT11 air temperature & humidity live from Firebase with CSV export.',
+        feat3Title: '3. Local LCD & Web Interface',
+        feat3Desc: 'Displays live status on the 16x2 I2C LCD unit while allowing remote monitoring and control on the Grovia web dashboard.',
+        dashSubtitle: 'Soil Moisture, Soil Temperature, Air Conditions & ESP32 Pump Control Monitoring',
+        lastUpdateLabel: 'Last Update',
+        cardSoilLabel: 'Soil Moisture',
+        waitingData: 'Waiting for data...',
+        cardSoilTempLabel: 'Soil Temp (DS18B20)',
+        cardSoilTempDesc: 'Growing medium thermal condition',
+        cardAirTempLabel: 'Air Temp (DHT11)',
+        cardAirTempDesc: 'Ambient air temperature around plants',
+        cardAirHumLabel: 'Air Humidity',
+        cardAirHumDesc: 'Relative air humidity (DHT11)',
+        combinedChartTitle: 'Combined Sensor Chart (DHT11, DS18B20 & Soil Moisture)',
+        combinedChartDesc: 'Real-time comparison of Soil Moisture, DS18B20 soil temperature, and DHT11 air temperature & humidity',
+        combinedBadge: 'Combined Chart',
+        pumpPanelTitle: 'Water Pump Control',
+        pumpPanelDesc: 'Choose automatic mode based on Soil Moisture or control the pump manually.',
+        currentModeLabel: 'Current Mode',
+        autoThresholdLabel: 'Auto Threshold',
+        btnModeAuto: 'Auto Mode',
+        btnModeManual: 'Manual Mode',
+        btnPumpOn: 'Turn Pump ON (Manual)',
+        btnPumpOff: 'Turn Pump OFF (Manual)',
+        pumpOnBadge: 'PUMP ON',
+        pumpOffBadge: 'PUMP OFF',
+        modeAutoText: 'AUTO',
+        modeManualText: 'MANUAL',
+        soilDryText: 'Dry Soil (Pump ON)',
+        soilWetText: 'Moist Enough (Pump OFF)',
+        soilIdealText: 'Ideal Moisture',
+        separatedTitle: 'Separated Charts Per Parameter',
+        separatedDesc: 'Each sensor is plotted on its own chart for clearer trend observation',
+        separatedBadge: '4 Separate Charts',
+        chartSoilTitle: 'Soil Moisture (%)',
+        chartSoilTempTitle: 'Soil Temperature (°C)',
+        chartAirTempTitle: 'Air Temperature (°C)',
+        chartAirHumTitle: 'Air Humidity (%)',
+        historyTitle: 'Sensor Reading History',
+        historyDesc: 'Showing latest 10 rows in table (all logged rows ready for CSV export)',
+        btnExportCsv: 'Export CSV',
+        btnClearTable: 'Clear Table',
+        thTime: 'Time',
+        thSoil: 'Soil Moisture',
+        thSoilTemp: 'Soil Temp',
+        thAirTemp: 'Air Temp',
+        thAirHum: 'Air Humidity',
+        thPump: 'Pump',
+        aboutTitle: 'About Grovia & Prototype Mechanism',
+        aboutBadge: 'IoT Smart Garden Architecture',
+        aboutDesc: 'The Grovia prototype automates garden watering while monitoring environmental conditions in real time. It combines ESP32 sensor acquisition, Firebase Realtime Database cloud sync, local 16x2 I2C LCD display, and a web control interface.',
+        mechTitle: 'Prototype Working Mechanism',
+        mechDesc: 'The prototype operates in a continuous loop from sensor reading to watering and web display:',
+        step1Badge: 'Step 1',
+        step1Title: 'Sensor Acquisition',
+        step1Desc: 'ESP32 reads Soil Moisture percentage and ADC value, soil temperature from DS18B20, and air temperature & humidity from DHT11.',
+        step2Badge: 'Step 2',
+        step2Title: 'Automatic Pump Logic',
+        step2Desc: 'In auto mode, relay turns the pump ON when Soil Moisture < 40% and OFF when > 60%. Manual mode is also available on the web.',
+        step3Badge: 'Step 3',
+        step3Title: 'Firebase Sync',
+        step3Desc: 'ESP32 pushes sensor readings and pump status to Firebase RTDB over Wi-Fi, while Mode/Pump commands from web update Firebase control nodes.',
+        step4Badge: 'Step 4',
+        step4Title: 'LCD & Web Display',
+        step4Desc: 'Status appears locally on the 16x2 I2C LCD enclosure and is visualized via cards, charts, history table, and CSV export on the web.',
+        compTitle: 'Main Components Used in the Prototype',
+        compDesc: 'Hardware and supporting parts used to build the Grovia prototype:',
+        comp1Title: 'ESP32 Microcontroller',
+        comp1Desc: 'Main controller that reads sensors, runs auto/manual pump logic, drives the I2C LCD, and syncs data via Wi-Fi.',
+        comp2Title: 'Soil Moisture Sensor',
+        comp2Desc: 'Measures soil moisture as the trigger for automatic watering (< 40% ON and > 60% OFF).',
+        comp3Title: 'DS18B20 Soil Temperature Sensor',
+        comp3Desc: 'Measures soil or planting medium temperature to monitor thermal conditions near plant roots.',
+        comp4Title: 'DHT11 Air Temperature & Humidity Sensor',
+        comp4Desc: 'Measures surrounding air temperature and humidity to provide micro-climate context.',
+        comp5Title: 'Relay Module & 5V DC Mini Water Pump',
+        comp5Desc: 'Relay module acts as an electronic switch driven by ESP32 GPIO to turn the mini water pump ON and OFF.',
+        comp6Title: '16x2 I2C LCD, Power Supply, Wiring & Housing',
+        comp6Desc: '16x2 I2C LCD displays local readings on the unit, supported by power supply, wiring/breadboard, and 3D-printed & acrylic housing.'
+      }
+    };
+
+    function t(key) {
+      return (translations[currentLang] && translations[currentLang][key]) || translations.id[key] || key;
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = currentLang;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (translations[currentLang] && translations[currentLang][key]) {
+          el.textContent = translations[currentLang][key];
+        }
+      });
+
+      const btnTranslate = document.getElementById('btnTranslate');
+      if (btnTranslate) {
+        btnTranslate.textContent = currentLang === 'id' ? 'EN' : 'ID';
+      }
+
+      const badge = document.getElementById('totalLoggedBadge');
+      if (badge) {
+        badge.textContent = currentLang === 'id'
+          ? `${allHistoryRows.length} data terekam`
+          : `${allHistoryRows.length} rows logged`;
+      }
+
+      if (typeof refreshDynamicLabels === 'function') {
+        refreshDynamicLabels();
+      }
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'id' ? 'en' : 'id';
+      applyTranslations();
+    }
+
+    // =========================================================================
+    // 1. KONFIGURASI FIREBASE MILIKMU (sipo-iot) & AMBANG OTOMATIS
+    // =========================================================================
+    const AUTO_PUMP_ON_BELOW = 40;
+    const AUTO_PUMP_OFF_ABOVE = 60;
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDA-0E56erE1CQvQ1WLxVhBl6XMaFxn9Wo",
+      authDomain: "sipo-iot.firebaseapp.com",
+      databaseURL: "https://sipo-iot-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "sipo-iot",
+      storageBucket: "sipo-iot.firebasestorage.app",
+      messagingSenderId: "948266020840",
+      appId: "1:948266020840:web:123092cbe4b2e587ddbe5d",
+      measurementId: "G-CSTJX38766"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+
+    // =========================================================================
+    // 2. GRAFIK BERSAMA + GRAFIK TERPISAH CHART.JS
+    // =========================================================================
+    const maxDataPoints = 15;
+
+    const combinedCtx = document.getElementById('combinedSensorChart').getContext('2d');
+    const combinedSensorChart = new Chart(combinedCtx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Soil Moisture (%)',
+            data: [],
+            borderColor: '#0096C7',
+            backgroundColor: 'rgba(0, 150, 199, 0.14)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            pointRadius: 3
+          },
+          {
+            label: 'DS18B20 Suhu Tanah (°C)',
+            data: [],
+            borderColor: '#D97706',
+            backgroundColor: 'rgba(217, 119, 6, 0.10)',
+            borderWidth: 2.2,
+            tension: 0.35,
+            fill: false,
+            pointRadius: 3
+          },
+          {
+            label: 'DHT11 Suhu Udara (°C)',
+            data: [],
+            borderColor: '#1B4332',
+            backgroundColor: 'rgba(27, 67, 50, 0.10)',
+            borderWidth: 2.2,
+            tension: 0.35,
+            fill: false,
+            pointRadius: 3
+          },
+          {
+            label: 'DHT11 Kelembapan Udara (%)',
+            data: [],
+            borderColor: '#4F46E5',
+            backgroundColor: 'rgba(79, 70, 229, 0.10)',
+            borderWidth: 2.2,
+            borderDash: [4, 4],
+            tension: 0.35,
+            fill: false,
+            pointRadius: 2.5
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              usePointStyle: true,
+              boxWidth: 8,
+              color: '#1E293B',
+              font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 10 }, color: '#475569' }
+          },
+          y: {
+            beginAtZero: true,
+            suggestedMax: 100,
+            grid: { color: 'rgba(255, 255, 255, 0.55)' },
+            ticks: { font: { size: 10 }, color: '#475569' }
+          }
+        }
+      }
+    });
+
+    function createSingleChart(canvasId, label, colorHex, fillHex, suggestedMax = 100) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      return new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label,
+            data: [],
+            borderColor: colorHex,
+            backgroundColor: fillHex,
+            borderWidth: 2.4,
+            tension: 0.35,
+            fill: true,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10 }, color: '#475569' }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax,
+              grid: { color: 'rgba(255, 255, 255, 0.55)' },
+              ticks: { font: { size: 10 }, color: '#475569' }
+            }
+          }
+        }
+      });
+    }
+
+    const soilMoistureChart = createSingleChart(
+      'soilMoistureChart',
+      'Soil Moisture (%)',
+      '#0096C7',
+      'rgba(0, 150, 199, 0.16)',
+      100
+    );
+
+    const soilTempChart = createSingleChart(
+      'soilTempChart',
+      'Suhu Tanah (°C)',
+      '#D97706',
+      'rgba(217, 119, 6, 0.16)',
+      50
+    );
+
+    const airTempChart = createSingleChart(
+      'airTempChart',
+      'Suhu Udara (°C)',
+      '#1B4332',
+      'rgba(27, 67, 50, 0.16)',
+      50
+    );
+
+    const airHumChart = createSingleChart(
+      'airHumChart',
+      'Kelembapan Udara (%)',
+      '#4F46E5',
+      'rgba(79, 70, 229, 0.16)',
+      100
+    );
+
+    function pushChartPoint(chart, label, value) {
+      if (chart.data.labels.length >= maxDataPoints) {
+        chart.data.labels.shift();
+        chart.data.datasets[0].data.shift();
+      }
+      chart.data.labels.push(label);
+      chart.data.datasets[0].data.push(value);
+      chart.update('none');
+    }
+
+    // =========================================================================
+    // 3. LISTENER REAL-TIME FIREBASE, KONTROL POMPA & LOG CSV
+    // =========================================================================
+    let currentPumpState = false;
+    let isManualMode = false;
+    let lastAutoSyncState = null;
+    let latestSoilClamped = null;
+    let isCloudConnected = false;
+    const historyRows = [];
+    const allHistoryRows = [];
+
+    function refreshConnectionBadge() {
+      const dot = document.getElementById('connectionDot');
+      const text = document.getElementById('connectionText');
+      if (!dot || !text) return;
+      if (isCloudConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-300 shadow-sm';
+        text.textContent = t('connected');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+        text.textContent = t('disconnected');
+      }
+    }
+
+    function refreshDynamicLabels() {
+      refreshConnectionBadge();
+
+      const soilStatusEl = document.getElementById('soilStatusText');
+      if (soilStatusEl && latestSoilClamped !== null) {
+        if (latestSoilClamped < AUTO_PUMP_ON_BELOW) {
+          soilStatusEl.textContent = t('soilDryText');
+          soilStatusEl.className = 'font-bold text-amber-700';
+        } else if (latestSoilClamped > AUTO_PUMP_OFF_ABOVE) {
+          soilStatusEl.textContent = t('soilWetText');
+          soilStatusEl.className = 'font-bold text-[#0077B6]';
+        } else {
+          soilStatusEl.textContent = t('soilIdealText');
+          soilStatusEl.className = 'font-bold text-emerald-700';
+        }
+      }
+
+      const pumpBadge = document.getElementById('pumpBadge');
+      const btnTogglePump = document.getElementById('btnTogglePump');
+      if (pumpBadge && btnTogglePump) {
+        if (currentPumpState) {
+          pumpBadge.textContent = t('pumpOnBadge');
+          pumpBadge.className = 'pump-active-pulse px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-[#0077B6] border border-white/80';
+          btnTogglePump.textContent = t('btnPumpOff');
+          btnTogglePump.className = 'grovia-btn w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-rose-600/90 hover:bg-rose-700 shadow-sm cursor-pointer';
+        } else {
+          pumpBadge.textContent = t('pumpOffBadge');
+          pumpBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-white/60 text-slate-700 border border-white/80';
+          btnTogglePump.textContent = t('btnPumpOn');
+          btnTogglePump.className = 'grovia-btn w-full py-2.5 px-4 rounded-xl font-bold text-sm text-white bg-[#0096C7] hover:bg-[#0077B6] shadow-sm cursor-pointer';
+        }
+      }
+
+      const modeLabel = document.getElementById('modeLabel');
+      const btnModeAuto = document.getElementById('btnModeAuto');
+      const btnModeManual = document.getElementById('btnModeManual');
+      if (modeLabel && btnModeAuto && btnModeManual) {
+        modeLabel.textContent = isManualMode ? t('modeManualText') : t('modeAutoText');
+        if (isManualMode) {
+          btnModeManual.className = 'grovia-btn py-2.5 px-3 rounded-xl font-bold text-xs text-white bg-[#1B4332] hover:bg-[#2D6A4F] shadow-sm cursor-pointer';
+          btnModeAuto.className = 'grovia-btn py-2.5 px-3 rounded-xl font-bold text-xs text-[#1B4332] bg-white/65 hover:bg-white/85 border border-white/80 cursor-pointer';
+        } else {
+          btnModeAuto.className = 'grovia-btn py-2.5 px-3 rounded-xl font-bold text-xs text-white bg-[#1B4332] hover:bg-[#2D6A4F] shadow-sm cursor-pointer';
+          btnModeManual.className = 'grovia-btn py-2.5 px-3 rounded-xl font-bold text-xs text-[#1B4332] bg-white/65 hover:bg-white/85 border border-white/80 cursor-pointer';
+        }
+      }
+
+      if (historyRows.length > 0) {
+        renderHistoryTable();
+      }
+    }
+
+    db.ref('.info/connected').on('value', (snap) => {
+      isCloudConnected = snap.val() === true;
+      refreshConnectionBadge();
+    });
+
+    function syncAutoPumpIfNeeded(soilPercent) {
+      if (isManualMode) return;
+
+      let targetPump = null;
+      if (soilPercent < AUTO_PUMP_ON_BELOW) {
+        targetPump = true;
+      } else if (soilPercent > AUTO_PUMP_OFF_ABOVE) {
+        targetPump = false;
+      }
+
+      if (targetPump !== null && targetPump !== currentPumpState && lastAutoSyncState !== targetPump) {
+        lastAutoSyncState = targetPump;
+        currentPumpState = targetPump;
+        db.ref('/kontrol').update({ pompa: targetPump });
+        db.ref('/').update({ pompa: targetPump });
+      }
+    }
+
+    db.ref('/').on('value', (snapshot) => {
+      const rootData = snapshot.val();
+      if (!rootData) return;
+
+      const data = rootData.sensor || rootData.monitoring || rootData;
+      const ctrl = rootData.kontrol || {};
+
+      const soilMoisture = Number(data.kelembapan_tanah ?? data.soil_moisture ?? data.soil ?? 0);
+      const soilRaw = data.soil_raw ?? data.adc_tanah ?? '--';
+      const soilTemp = Number(data.suhu_tanah ?? data.soil_temp ?? 0);
+      const airTemp = Number(data.suhu_udara ?? data.suhu ?? data.air_temp ?? 0);
+      const airHum = Number(data.kelembapan_udara ?? data.kelembapan ?? data.air_humidity ?? 0);
+
+      const pumpRaw = ctrl.pompa ?? data.pompa ?? data.status_pompa ?? data.relay ?? false;
+      currentPumpState = (pumpRaw === true || pumpRaw === 1 || pumpRaw === 'ON' || pumpRaw === 'NYALA');
+
+      const rawMode = ctrl.mode ?? data.mode;
+      if (rawMode !== undefined) {
+        isManualMode = (String(rawMode).toUpperCase() === 'MANUAL');
+      }
+
+      const clampedSoil = Math.max(0, Math.min(100, Math.round(soilMoisture)));
+      syncAutoPumpIfNeeded(clampedSoil);
+
+      updateUI({ soilMoisture: clampedSoil, soilRaw, soilTemp, airTemp, airHum, currentPumpState });
+    });
+
+    function updateUI({ soilMoisture, soilRaw, soilTemp, airTemp, airHum, currentPumpState }) {
+      const nowObj = new Date();
+      const now = nowObj.toLocaleTimeString('id-ID', { hour12: false });
+      const fullDate = nowObj.toLocaleDateString('id-ID');
+      const lastUpdateEl = document.getElementById('lastUpdate');
+      if (lastUpdateEl) lastUpdateEl.textContent = now;
+
+      const clampedSoil = Math.max(0, Math.min(100, Math.round(soilMoisture)));
+      latestSoilClamped = clampedSoil;
+
+      document.getElementById('soilMoistureVal').textContent = clampedSoil;
+      document.getElementById('soilProgressBar').style.width = clampedSoil + '%';
+      document.getElementById('soilRawText').textContent = `ADC: ${soilRaw}`;
+
+      const fixedSoilTemp = Number(soilTemp.toFixed(1));
+      const fixedAirTemp = Number(airTemp.toFixed(1));
+      const roundedAirHum = Math.round(airHum);
+
+      document.getElementById('soilTempVal').textContent = fixedSoilTemp.toFixed(1);
+      document.getElementById('airTempVal').textContent = fixedAirTemp.toFixed(1);
+      document.getElementById('airHumVal').textContent = roundedAirHum;
+
+      refreshDynamicLabels();
+
+      if (combinedSensorChart.data.labels.length >= maxDataPoints) {
+        combinedSensorChart.data.labels.shift();
+        combinedSensorChart.data.datasets.forEach((ds) => ds.data.shift());
+      }
+      combinedSensorChart.data.labels.push(now);
+      combinedSensorChart.data.datasets[0].data.push(clampedSoil);
+      combinedSensorChart.data.datasets[1].data.push(fixedSoilTemp);
+      combinedSensorChart.data.datasets[2].data.push(fixedAirTemp);
+      combinedSensorChart.data.datasets[3].data.push(roundedAirHum);
+      combinedSensorChart.update('none');
+
+      pushChartPoint(soilMoistureChart, now, clampedSoil);
+      pushChartPoint(soilTempChart, now, fixedSoilTemp);
+      pushChartPoint(airTempChart, now, fixedAirTemp);
+      pushChartPoint(airHumChart, now, roundedAirHum);
+
+      allHistoryRows.push({
+        tanggal: fullDate,
+        waktu: now,
+        kelembapanTanah: clampedSoil,
+        adcTanah: soilRaw,
+        suhuTanah: fixedSoilTemp.toFixed(1),
+        suhuUdara: fixedAirTemp.toFixed(1),
+        kelembapanUdara: roundedAirHum,
+        mode: isManualMode ? 'MANUAL' : 'OTOMATIS',
+        pompa: currentPumpState ? 'ON' : 'OFF'
+      });
+
+      const badge = document.getElementById('totalLoggedBadge');
+      if (badge) {
+        badge.textContent = currentLang === 'id'
+          ? `${allHistoryRows.length} data terekam`
+          : `${allHistoryRows.length} rows logged`;
+      }
+
+      historyRows.unshift({
+        time: now,
+        soil: `${clampedSoil}%`,
+        soilTemp: `${fixedSoilTemp.toFixed(1)} °C`,
+        airTemp: `${fixedAirTemp.toFixed(1)} °C`,
+        airHum: `${roundedAirHum}%`,
+        pump: currentPumpState
+      });
+      if (historyRows.length > 10) historyRows.pop();
+      renderHistoryTable();
+    }
+
+    function setMode(targetMode) {
+      const upper = targetMode.toUpperCase();
+      isManualMode = (upper === 'MANUAL');
+      lastAutoSyncState = null;
+      db.ref('/kontrol').update({ mode: upper });
+      db.ref('/').update({ mode: upper });
+    }
+
+    function toggleManualPump() {
+      const nextState = !currentPumpState;
+      isManualMode = true;
+      lastAutoSyncState = null;
+      db.ref('/kontrol').update({
+        mode: 'MANUAL',
+        pompa: nextState
+      });
+      db.ref('/').update({
+        mode: 'MANUAL',
+        pompa: nextState
+      });
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('historyTableBody');
+      const onLabel = currentLang === 'id' ? 'AKTIF (ON)' : 'ACTIVE (ON)';
+      const offLabel = currentLang === 'id' ? 'MATI (OFF)' : 'OFF';
+
+      tbody.innerHTML = historyRows.map((row) => `
+        <tr class="hover:bg-white/45 transition">
+          <td class="py-3 px-6 font-semibold text-slate-700">${row.time}</td>
+          <td class="py-3 px-6 font-bold text-[#0077B6]">${row.soil}</td>
+          <td class="py-3 px-6 text-amber-800 font-semibold">${row.soilTemp}</td>
+          <td class="py-3 px-6 text-[#1B4332] font-semibold">${row.airTemp}</td>
+          <td class="py-3 px-6 text-indigo-700 font-semibold">${row.airHum}</td>
+          <td class="py-3 px-6">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border border-white/70 ${row.pump ? 'bg-sky-500/20 text-[#0077B6]' : 'bg-white/60 text-slate-600'}">
+              ${row.pump ? onLabel : offLabel}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function clearHistoryTable() {
+      historyRows.length = 0;
+      allHistoryRows.length = 0;
+      const badge = document.getElementById('totalLoggedBadge');
+      if (badge) {
+        badge.textContent = currentLang === 'id' ? '0 data terekam' : '0 rows logged';
+      }
+      document.getElementById('historyTableBody').innerHTML =
+        `<tr><td colspan="6" class="py-6 px-6 text-center text-slate-500">${t('waitingData')}</td></tr>`;
+    }
+
+    // =========================================================================
+    // 4. FUNGSI EXPORT CSV
+    // =========================================================================
+    function exportToCSV() {
+      if (allHistoryRows.length === 0) {
+        alert(currentLang === 'id'
+          ? 'Belum ada data sensor yang terekam untuk di-export.'
+          : 'No sensor data logged yet to export.');
+        return;
+      }
+
+      const headers = [
+        'Tanggal',
+        'Waktu',
+        'Soil Moisture (%)',
+        'ADC Tanah',
+        'Suhu Tanah (°C)',
+        'Suhu Udara (°C)',
+        'Kelembapan Udara (%)',
+        'Mode Kontrol',
+        'Status Pompa'
+      ];
+
+      const csvLines = [
+        headers.join(','),
+        ...allHistoryRows.map(row => [
+          `"${row.tanggal}"`,
+          `"${row.waktu}"`,
+          row.kelembapanTanah,
+          `"${row.adcTanah}"`,
+          row.suhuTanah,
+          row.suhuUdara,
+          row.kelembapanUdara,
+          `"${row.mode}"`,
+          `"${row.pompa}"`
+        ].join(','))
+      ];
+
+      const csvContent = '\uFEFF' + csvLines.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const now = new Date();
+      const timestamp = now.toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `grovia-sensor-log-${timestamp}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    applyTranslations();
+  </script>
+</body>
+</html>
